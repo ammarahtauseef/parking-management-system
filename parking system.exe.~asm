@@ -1,0 +1,383 @@
+.MODEL SMALL
+.STACK 100H
+
+.DATA
+
+titleMsg DB 13,10,'====================================$'
+welcomeMsg DB 13,10,'     SMARTPARK PARKING SYSTEM$'
+
+menuMsg DB 13,10,'===================================='
+DB 13,10,'1. Vehicle Entry'
+DB 13,10,'2. Vehicle Exit'
+DB 13,10,'3. Parking Status'
+DB 13,10,'4. Total Collection'
+DB 13,10,'5. Exit Program'
+DB 13,10,'------------------------------------'
+DB 13,10,'Enter your choice: $'
+
+entryMsg DB 13,10,'Select Vehicle Type:'
+DB 13,10,'1. Car'
+DB 13,10,'2. Bike'
+DB 13,10,'Choice: $'
+
+exitMsg DB 13,10,'Select Vehicle to Exit:'
+DB 13,10,'1. Car'
+DB 13,10,'2. Bike'
+DB 13,10,'Choice: $'
+
+carEntry DB 13,10,'Car entry successful!'
+DB 13,10,'Parking Fee: Rs. 100'
+DB 13,10,'Please collect your ticket.$'
+
+bikeEntry DB 13,10,'Bike entry successful!'
+DB 13,10,'Parking Fee: Rs. 50'
+DB 13,10,'Please collect your ticket.$'
+
+carExit DB 13,10,'Car exit successful!'
+DB 13,10,'Fee collected: Rs. 100$'
+
+bikeExit DB 13,10,'Bike exit successful!'
+DB 13,10,'Fee collected: Rs. 50$'
+
+fullMsg DB 13,10,'Sorry! Parking is FULL.$'
+noCarMsg DB 13,10,'No car is currently parked.$'
+noBikeMsg DB 13,10,'No bike is currently parked.$'
+
+invalidMsg DB 13,10,'Invalid choice! Try again.$'
+
+statusMsg DB 13,10,'------ PARKING STATUS ------$'
+carMsg DB 13,10,'Cars Parked: $'
+bikeMsg DB 13,10,'Bikes Parked: $'
+occupiedMsg DB 13,10,'Occupied Slots: $'
+vacantMsg DB 13,10,'Vacant Slots: $'
+
+collectionMsg DB 13,10,'------ DAILY COLLECTION ------$'
+totalMsg DB 13,10,'Total Collection: Rs. $'
+totalVehicleMsg DB 13,10,'Total Vehicles Served: $'
+
+goodbyeMsg DB 13,10,'Thank you for using SmartPark!'
+DB 13,10,'Have a safe journey!$'
+
+carCount DB 0
+bikeCount DB 0
+totalVehicles DW 0
+collection DW 0
+totalSlots DB 10
+
+
+.CODE
+
+MAIN PROC
+
+MOV AX, @DATA
+MOV DS, AX
+
+
+MAIN_MENU:
+
+LEA DX, titleMsg
+MOV AH, 09H
+INT 21H
+
+LEA DX, welcomeMsg
+MOV AH, 09H
+INT 21H
+
+LEA DX, menuMsg
+MOV AH, 09H
+INT 21H
+
+MOV AH, 01H
+INT 21H
+
+CMP AL, '1'
+JE VEHICLE_ENTRY
+
+CMP AL, '2'
+JE VEHICLE_EXIT
+
+CMP AL, '3'
+JE PARKING_STATUS
+
+CMP AL, '4'
+JE SHOW_COLLECTION
+
+CMP AL, '5'
+JE EXIT_PROGRAM
+
+LEA DX, invalidMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+VEHICLE_ENTRY:
+
+MOV AL, carCount
+ADD AL, bikeCount
+
+CMP AL, totalSlots
+JAE PARKING_FULL
+
+LEA DX, entryMsg
+MOV AH, 09H
+INT 21H
+
+MOV AH, 01H
+INT 21H
+
+CMP AL, '1'
+JE CAR_ENTRY
+
+CMP AL, '2'
+JE BIKE_ENTRY
+
+LEA DX, invalidMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+CAR_ENTRY:
+
+INC carCount
+INC totalVehicles
+
+LEA DX, carEntry
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+BIKE_ENTRY:
+
+INC bikeCount
+INC totalVehicles
+
+LEA DX, bikeEntry
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+PARKING_FULL:
+
+LEA DX, fullMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+VEHICLE_EXIT:
+
+LEA DX, exitMsg
+MOV AH, 09H
+INT 21H
+
+MOV AH, 01H
+INT 21H
+
+CMP AL, '1'
+JE CAR_EXIT
+
+CMP AL, '2'
+JE BIKE_EXIT
+
+LEA DX, invalidMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+CAR_EXIT:
+
+CMP carCount, 0
+JE NO_CAR
+
+DEC carCount
+
+ADD collection, 100
+
+LEA DX, carExit
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+BIKE_EXIT:
+
+CMP bikeCount, 0
+JE NO_BIKE
+
+DEC bikeCount
+
+ADD collection, 50
+
+LEA DX, bikeExit
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+NO_CAR:
+
+LEA DX, noCarMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+NO_BIKE:
+
+LEA DX, noBikeMsg
+MOV AH, 09H
+INT 21H
+
+JMP MAIN_MENU
+
+
+PARKING_STATUS:
+
+LEA DX, statusMsg
+MOV AH, 09H
+INT 21H
+
+LEA DX, carMsg
+MOV AH, 09H
+INT 21H
+
+MOV AL, carCount
+XOR AH, AH
+CALL PRINT_NUMBER
+
+LEA DX, bikeMsg
+MOV AH, 09H
+INT 21H
+
+MOV AL, bikeCount
+XOR AH, AH
+CALL PRINT_NUMBER
+
+LEA DX, occupiedMsg
+MOV AH, 09H
+INT 21H
+
+MOV AL, carCount
+ADD AL, bikeCount
+XOR AH, AH
+CALL PRINT_NUMBER
+
+LEA DX, vacantMsg
+MOV AH, 09H
+INT 21H
+
+MOV AL, totalSlots
+SUB AL, carCount
+SUB AL, bikeCount
+XOR AH, AH
+CALL PRINT_NUMBER
+
+JMP MAIN_MENU
+
+
+SHOW_COLLECTION:
+
+LEA DX, collectionMsg
+MOV AH, 09H
+INT 21H
+
+LEA DX, totalMsg
+MOV AH, 09H
+INT 21H
+
+MOV AX, collection
+CALL PRINT_NUMBER
+
+LEA DX, totalVehicleMsg
+MOV AH, 09H
+INT 21H
+
+MOV AX, totalVehicles
+CALL PRINT_NUMBER
+
+JMP MAIN_MENU
+
+
+EXIT_PROGRAM:
+
+LEA DX, goodbyeMsg
+MOV AH, 09H
+INT 21H
+
+MOV AH, 4CH
+INT 21H
+
+MAIN ENDP
+
+
+PRINT_NUMBER PROC
+
+PUSH AX
+PUSH BX
+PUSH CX
+PUSH DX
+
+MOV BX, 10
+XOR CX, CX
+
+CMP AX, 0
+JNE CONVERT_NUMBER
+
+MOV DL, '0'
+MOV AH, 02H
+INT 21H
+
+JMP NUMBER_DONE
+
+
+CONVERT_NUMBER:
+
+XOR DX, DX
+DIV BX
+
+PUSH DX
+INC CX
+
+CMP AX, 0
+JNE CONVERT_NUMBER
+
+
+DISPLAY_DIGITS:
+
+POP DX
+
+ADD DL, '0'
+
+MOV AH, 02H
+INT 21H
+
+LOOP DISPLAY_DIGITS
+
+
+NUMBER_DONE:
+
+POP DX
+POP CX
+POP BX
+POP AX
+
+RET
+
+PRINT_NUMBER ENDP
+
+END MAIN
+
